@@ -380,7 +380,7 @@ Every tab follows the same pattern, using the resource path `/academics/<resourc
 | Tab | Create form fields | Filters | Parent dropdown loads |
 |---|---|---|---|
 | Departments | `name`, `code`, `description`, `college` (hidden for a college admin) | `is_active`; `college` (super admin) | `GET /academics/colleges/` (super admin) |
-| Programs | `department`, `name`, `code`, `duration_years` (1 to 10), `description` | `department`, `is_active` | `GET /academics/departments/` |
+| Programs | `department`, `name`, `code`, `duration_years` (1 to 10), `create_semesters` (checkbox, ticked, only when adding: creates Semester 1 to 2 x years with the program), `description` | `department`, `is_active` | `GET /academics/departments/` |
 | Semesters | `program`, `semester_number`, `name` (optional) | `program`, `is_active` | `GET /academics/programs/` |
 | Subjects | `semester`, `name`, `code`, `subject_type`, `credits` | `semester`, `semester__program`, `subject_type`, `is_active` | `GET /academics/programs/` then `GET /academics/semesters/?program={id}` |
 | Subject offerings | `academic_year`, `subject` | `academic_year`, `subject__semester__program`, `is_active` | `GET /academics/academic-years/`, and subjects from `GET /academics/subjects/?semester__program={id}&is_active=true` |

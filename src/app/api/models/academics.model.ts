@@ -45,7 +45,10 @@ export interface Program {
 }
 
 export type ProgramCreate = Pick<Program, 'department' | 'name' | 'code' | 'duration_years'> &
-  Partial<Pick<Program, 'description' | 'is_active'>>;
+  Partial<Pick<Program, 'description' | 'is_active'>> & {
+    /** Also create the semesters, two for each year (Semester 1 to 2 x years). Only when adding. */
+    create_semesters?: boolean;
+  };
 
 export interface Semester {
   id: number;

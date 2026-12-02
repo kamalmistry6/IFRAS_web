@@ -291,7 +291,87 @@ describe('ResourceTableComponent', () => {
         name: 'BSc',
         code: 'B',
         duration_years: 4,
+        create_semesters: true,
         description: '',
+      });
+    });
+
+    describe('the semesters of a new program', () => {
+      const text = (element: HTMLElement) => element.textContent?.replace(/\s+/g, ' ') ?? '';
+
+      it('offers to create them, ticked, and says how many there will be', () => {
+        const { component, element, fixture } = create('programs');
+
+        component.openAdd();
+        fixture.detectChanges();
+
+        expect(component.form.controls['create_semesters'].value).toBe(true);
+        expect(text(element)).toContain('Create the semesters automatically');
+        expect(text(element)).toContain('Adds Semester 1 to 6, two for each year.');
+      });
+
+      it('follows the length in years', () => {
+        const { component, element, fixture } = create('programs');
+        component.openAdd();
+
+        component.form.controls['duration_years'].setValue(2);
+        fixture.detectChanges();
+
+        expect(text(element)).toContain('Adds Semester 1 to 4');
+      });
+
+      it('says nothing while the box is not ticked', () => {
+        const { component, element, fixture } = create('programs');
+        component.openAdd();
+
+        component.form.controls['create_semesters'].setValue(false);
+        fixture.detectChanges();
+
+        expect(text(element)).not.toContain('Adds Semester');
+      });
+
+      it('sends the choice with the new program', () => {
+        for (const ticked of [true, false]) {
+          const { component } = create('programs');
+          component.openAdd();
+          component.form.patchValue({
+            department: 3,
+            name: 'BSc',
+            code: 'B',
+            duration_years: 3,
+            create_semesters: ticked,
+          });
+
+          component.save();
+
+          expect(api.create).toHaveBeenCalledWith(
+            'programs',
+            expect.objectContaining({ create_semesters: ticked }),
+          );
+          TestBed.resetTestingModule();
+        }
+      });
+
+      it('is not on the edit form, and is not sent when editing', () => {
+        const { component, element, fixture } = create('programs');
+
+        component.openEdit(program);
+        fixture.detectChanges();
+
+        expect(text(element)).not.toContain('Create the semesters automatically');
+        expect(component.fields.map((field) => field.name)).not.toContain('create_semesters');
+
+        component.save();
+
+        expect(api.update.mock.calls[0][2]).not.toHaveProperty('create_semesters');
+      });
+
+      it('is only on the programs', () => {
+        const others = RESOURCES.filter((item) => item.key !== 'programs');
+
+        expect(
+          others.some((item) => item.fields.some((field) => field.name === 'create_semesters')),
+        ).toBe(false);
       });
     });
 

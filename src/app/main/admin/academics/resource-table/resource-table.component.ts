@@ -223,7 +223,7 @@ export class ResourceTableComponent implements OnInit, OnChanges, OnDestroy {
   get fields(): FieldConfig[] {
     return this.config.fields.filter((field) => {
       if (field.platformOnly && !this.platform) return false;
-      if (this.editing && field.helper) return false;
+      if (this.editing && (field.helper || field.createOnly)) return false;
       return true;
     });
   }
@@ -268,9 +268,13 @@ export class ResourceTableComponent implements OnInit, OnChanges, OnDestroy {
 
   /** The note under a ticked box, for example "This becomes the current year". */
   note(field: FieldConfig): string {
-    return field.kind === 'checkbox' && this.form.value[field.name]
-      ? (field.noteWhenChecked ?? '')
-      : '';
+    if (field.kind !== 'checkbox' || !this.form.controls[field.name]?.value) return '';
+
+    const years = Number(this.form.controls['duration_years']?.value);
+    return (field.noteWhenChecked ?? '').replace(
+      '{semesters}',
+      String(years > 0 ? years * 2 : '?'),
+    );
   }
 
   save(): void {

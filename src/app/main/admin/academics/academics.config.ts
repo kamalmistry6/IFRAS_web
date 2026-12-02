@@ -66,8 +66,13 @@ export interface FieldConfig {
   parent?: boolean;
   /** Only a platform administrator chooses it. A college administrator's own college is used. */
   platformOnly?: boolean;
-  /** A note shown when the box is ticked. */
+  /**
+   * A note shown when the box is ticked. `{semesters}` becomes twice the program's length in years
+   * (the number of semesters it will have).
+   */
   noteWhenChecked?: string;
+  /** Only when adding: left out of the edit form and never sent when editing. */
+  createOnly?: boolean;
   /** The text shown for a parent field when editing (it cannot be changed). Defaults to the lookup's label. */
   display?: (row: Row) => string;
 }
@@ -209,6 +214,14 @@ export const RESOURCES: ResourceConfig[] = [
         min: 1,
         max: 10,
         default: 3,
+      },
+      {
+        name: 'create_semesters',
+        label: 'Create the semesters automatically',
+        kind: 'checkbox',
+        default: true,
+        createOnly: true,
+        noteWhenChecked: 'Adds Semester 1 to {semesters}, two for each year.',
       },
       { name: 'description', label: 'Description (optional)', kind: 'textarea' },
     ],
