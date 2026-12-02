@@ -3,11 +3,12 @@ import { NgModule } from '@angular/core';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { AuthModule } from '../auth/auth.module';
+import { CameraComponent } from './components/camera/camera.component';
 import { ComingSoonComponent } from './components/coming-soon';
 import { TimeSelectComponent } from './components/time-select/time-select.component';
 import { FormErrorPipe } from './pipes';
 
-const COMPONENTS = [ComingSoonComponent, TimeSelectComponent];
+const COMPONENTS = [CameraComponent, ComingSoonComponent, TimeSelectComponent];
 const PIPES = [FormErrorPipe];
 
 /**

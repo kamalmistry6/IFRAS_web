@@ -6,10 +6,12 @@ import {
   AttendanceCorrection,
   AttendanceRecord,
   AttendanceSessionDetail,
+  FaceScanResult,
+  FaceStudent,
   RecordStatus,
 } from 'src/app/api/models';
-import { AttendanceService } from 'src/app/api/services';
-import { UserType } from 'src/app/auth/enums';
+import { AttendanceService, FacesService } from 'src/app/api/services';
+import { AppPermission, UserType } from 'src/app/auth/enums';
 import { AuthService } from 'src/app/auth/services';
 import { GlobalException } from 'src/app/core/exceptions';
 import { formatTime } from 'src/app/shared/utils';
@@ -57,6 +59,17 @@ export class TakeAttendanceComponent implements OnInit, OnDestroy {
   correctionReason = '';
   savingCorrection = false;
 
+  /** The camera panel is open (Scan faces). */
+  showCamera = false;
+  /** One frame is on its way to the server. */
+  scanning = false;
+  /** What the last frame found: shown above the list until the next one. */
+  scanResult: FaceScanResult | null = null;
+  /** The last frame could not be checked at all (the service is down, the lecture closed ...). */
+  scanProblem = '';
+  /** The student the last scan marked, lit up in the list for a moment. */
+  justMarked: string | null = null;
+
   /** The search box and the All / Present / Absent chips above the student list. */
   search = '';
   filter: 'ALL' | RecordStatus = 'ALL';
@@ -73,6 +86,7 @@ export class TakeAttendanceComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private location: Location,
     private auth: AuthService,
+    private faces: FacesService,
   ) {
     this.sessionId = route.snapshot.paramMap.get('id') ?? '';
   }
@@ -124,6 +138,11 @@ export class TakeAttendanceComponent implements OnInit, OnDestroy {
 
   get isCancelled(): boolean {
     return this.session?.status === 'CANCELLED';
+  }
+
+  /** The camera is offered while the session is open, to whoever may take it. */
+  get canScan(): boolean {
+    return this.isOpen && this.auth.isAuthorizedNow({ permissions: [AppPermission.FACES_SCAN] });
   }
 
   get unmarkedPresent(): AttendanceRecord[] {
@@ -253,6 +272,107 @@ export class TakeAttendanceComponent implements OnInit, OnDestroy {
           this.onActionError(error);
         },
       });
+  }
+
+  // ---- Marking with the camera (OPEN) -------------------------------------------
+
+  toggleCamera(): void {
+    this.showCamera = !this.showCamera;
+    this.clearScan();
+  }
+
+  /** One camera frame: the server finds who it is and, when sure, marks them Present. */
+  scan(frame: Blob): void {
+    if (this.scanning || !this.isOpen) return;
+
+    this.scanning = true;
+    this.clearScan();
+
+    this.faces.scan(this.sessionId, frame).subscribe({
+      next: (result) => {
+        this.scanning = false;
+        this.scanResult = result;
+        if (result.marked && result.student) this.markedByFace(result.student.record);
+      },
+      error: (error: GlobalException) => {
+        this.scanning = false;
+        this.scanProblem = error.message;
+
+        // Someone submitted or cancelled the session meanwhile.
+        if (error.code === 'SESSION_CLOSED') this.load();
+      },
+    });
+  }
+
+  /** The teacher chose one of the closest students of an unsure scan. */
+  choose(candidate: FaceStudent): void {
+    if (this.scanning) return;
+
+    const notEnrolled = this.scanResult?.not_enrolled ?? 0;
+    this.scanning = true;
+    this.scanProblem = '';
+
+    this.faces.confirm(this.sessionId, candidate.record).subscribe({
+      next: (done) => {
+        this.scanning = false;
+        this.scanResult = {
+          status: 'MATCH',
+          message: `${done.student.student_name} marked Present.`,
+          face_count: 1,
+          student: done.student,
+          marked: done.marked,
+          already_marked: done.already_marked,
+          candidates: [],
+          not_enrolled: notEnrolled,
+        };
+        if (done.marked) this.markedByFace(done.student.record);
+      },
+      error: (error: GlobalException) => {
+        this.scanning = false;
+        this.scanProblem = error.message;
+        if (error.code === 'SESSION_CLOSED') this.load();
+      },
+    });
+  }
+
+  /** Takes back what the last scan marked: the student goes back to Absent. */
+  undoScan(): void {
+    const record = this.recordOf(this.scanResult?.student?.record);
+
+    if (record) {
+      this.setStatus(record, 'ABSENT');
+      record.method = 'MANUAL';
+    }
+
+    this.clearScan();
+  }
+
+  clearScan(): void {
+    this.scanResult = null;
+    this.scanProblem = '';
+  }
+
+  private recordOf(publicId: string | undefined): AttendanceRecord | undefined {
+    return this.session?.records.find((record) => record.public_id === publicId);
+  }
+
+  /** The server marked the student; show it in the list and the totals without reloading. */
+  private markedByFace(publicId: string): void {
+    const record = this.recordOf(publicId);
+
+    if (!record || !this.session) return;
+
+    if (record.status !== 'PRESENT') {
+      record.status = 'PRESENT';
+      this.session.present_count++;
+      this.session.absent_count = Math.max(0, this.session.absent_count - 1);
+    }
+
+    record.method = 'FACE_RECOGNITION';
+    this.justMarked = publicId;
+    setTimeout(() => {
+      if (this.justMarked === publicId) this.justMarked = null;
+    }, 3000);
   }
 
   // ---- Cancelling (OPEN) --------------------------------------------------------

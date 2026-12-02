@@ -25,6 +25,10 @@
   align-items: start;
 }
 
+.faces {
+  margin-top: var(--space-4);
+}
+
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;

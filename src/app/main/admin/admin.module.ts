@@ -16,6 +16,7 @@ import { DashboardComponent } from './dashboard/dashboard.component';
 import { EnrollmentsComponent } from './enrollments/enrollments.component';
 import { EnrollmentDialogComponent } from './enrollment-dialog/enrollment-dialog.component';
 import { StudentDetailComponent } from './student-detail/student-detail.component';
+import { StudentFaceComponent } from './student-face/student-face.component';
 import { StudentImportDialogComponent } from './student-import-dialog/student-import-dialog.component';
 import { StudentsComponent } from './students/students.component';
 import { TeachersComponent } from './teachers/teachers.component';
@@ -116,6 +117,7 @@ const routes: Routes = [
     // Chart.js is only needed here, so it loads with the admin area and not with the login page.
     ChartComponent,
     DashboardComponent,
+    StudentFaceComponent,
     AcademicsComponent,
     ResourceTableComponent,
     StudentsComponent,

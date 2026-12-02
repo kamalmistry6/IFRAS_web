@@ -115,6 +115,11 @@ export class StudentDetailComponent implements OnInit {
     return this.auth.isAuthorizedNow({ permissions: [AppPermission.ENROLLMENTS_MANAGE] });
   }
 
+  /** Administrators and the head of the student's department enrol the student's face. */
+  get canManageFaces(): boolean {
+    return this.auth.isAuthorizedNow({ permissions: [AppPermission.FACES_MANAGE] });
+  }
+
   /** The enrollments alone, after one was added or changed. */
   reloadEnrollments(): void {
     if (!this.student) return;

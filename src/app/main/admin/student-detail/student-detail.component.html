@@ -139,6 +139,10 @@
     </section>
   </div>
 
+  @if (canManageFaces) {
+    <app-student-face [student]="s"></app-student-face>
+  }
+
   @if (showEnrollment) {
     <app-enrollment-dialog
       [student]="s"

@@ -1,0 +1,64 @@
+.intro {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.photos {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .what {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+// The real file box is hidden; the label looks like a button.
+.file {
+  position: relative;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.camera-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.remove-all {
+  align-self: flex-start;
+}

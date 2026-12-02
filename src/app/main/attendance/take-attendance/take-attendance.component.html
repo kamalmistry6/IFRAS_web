@@ -92,6 +92,90 @@
     </form>
   }
 
+  @if (canScan && showCamera) {
+    <section class="card scan">
+      <div class="scan-head">
+        <h3>Scan faces</h3>
+        <button class="btn btn-secondary btn-sm" type="button" (click)="toggleCamera()">
+          Close camera
+        </button>
+      </div>
+
+      <div class="scan-body">
+        <app-camera
+          buttonLabel="Mark attendance"
+          busyLabel="Checking..."
+          [busy]="scanning"
+          (captured)="scan($event)"
+        ></app-camera>
+
+        <div class="result" aria-live="polite">
+          @if (scanProblem) {
+            <div class="alert alert-danger" role="alert">
+              <span>{{ scanProblem }}</span>
+            </div>
+          }
+
+          @if (scanResult; as r) {
+            @switch (r.status) {
+              @case ('MATCH') {
+                <div class="found success">
+                  <span class="avatar" aria-hidden="true">{{ r.student!.student_name[0] }}</span>
+                  <div>
+                    <strong>{{ r.student!.student_name }}</strong>
+                    <small>Roll {{ r.student!.roll_number }}</small>
+                    <p>{{ r.message }}</p>
+                  </div>
+                  @if (!r.already_marked) {
+                    <button class="btn btn-secondary btn-sm" type="button" (click)="undoScan()">
+                      Undo
+                    </button>
+                  }
+                </div>
+              }
+              @case ('UNSURE') {
+                <div class="found warning">
+                  <p><strong>Not sure who this is.</strong> Choose the student, or try again.</p>
+                  <div class="choices">
+                    @for (candidate of r.candidates; track candidate.record) {
+                      <button
+                        class="btn btn-secondary"
+                        type="button"
+                        [disabled]="scanning"
+                        (click)="choose(candidate)"
+                      >
+                        {{ candidate.student_name }}
+                        <small>Roll {{ candidate.roll_number }}</small>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+              @default {
+                <div class="found neutral">
+                  <p>{{ r.message }}</p>
+                </div>
+              }
+            }
+
+            @if (r.not_enrolled > 0) {
+              <p class="note-small">
+                {{ r.not_enrolled }}
+                {{ r.not_enrolled === 1 ? 'student has' : 'students have' }} no face enrolled. Mark
+                them by hand in the list.
+              </p>
+            }
+          } @else if (!scanProblem) {
+            <p class="text-subtle">
+              Ask one student at a time to stand in front of the camera, then press
+              <strong>Mark attendance</strong>. Check the list before you submit.
+            </p>
+          }
+        </div>
+      </div>
+    </section>
+  }
+
   <section class="card students" [class.dimmed]="isCancelled">
     <div class="toolbar">
       <div class="input-group search">
@@ -132,6 +216,18 @@
         </button>
       </div>
 
+      @if (canScan) {
+        <button
+          class="btn"
+          type="button"
+          [class.btn-primary]="!showCamera"
+          [class.btn-secondary]="showCamera"
+          (click)="toggleCamera()"
+        >
+          {{ showCamera ? 'Close camera' : 'Scan faces' }}
+        </button>
+      }
+
       @if (isOpen) {
         <button class="btn btn-secondary" type="button" (click)="markAllPresent()">
           Mark all present
@@ -145,12 +241,18 @@
           class="student"
           [class.is-present]="record.status === 'PRESENT'"
           [class.is-absent]="record.status === 'ABSENT'"
+          [class.just-marked]="justMarked === record.public_id"
         >
           <span class="avatar" aria-hidden="true">{{ initial(record) }}</span>
 
           <div class="who">
             <strong>{{ record.student_name }}</strong>
-            <small>Roll {{ record.roll_number }}</small>
+            <small>
+              Roll {{ record.roll_number }}
+              @if (record.method === 'FACE_RECOGNITION' && record.status === 'PRESENT') {
+                <span class="face-tag">Face</span>
+              }
+            </small>
           </div>
 
           @if (isOpen) {

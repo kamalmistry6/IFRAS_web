@@ -152,6 +152,27 @@ describe('a head of department', () => {
   });
 });
 
+describe('face recognition', () => {
+  const can = (type: UserType, permission: AppPermission) => hasPermission(type, permission);
+
+  it('is enrolled by administrators and by the head of the department of the student', () => {
+    for (const type of [UserType.SUPER_ADMIN, UserType.ADMIN, UserType.HOD]) {
+      expect(can(type, AppPermission.FACES_MANAGE)).toBe(true);
+    }
+    for (const type of [UserType.TEACHER, UserType.STUDENT]) {
+      expect(can(type, AppPermission.FACES_MANAGE)).toBe(false);
+    }
+  });
+
+  it('marks attendance with the camera for everyone who takes attendance', () => {
+    for (const type of [UserType.SUPER_ADMIN, UserType.ADMIN, UserType.HOD, UserType.TEACHER]) {
+      expect(can(type, AppPermission.FACES_SCAN)).toBe(true);
+      expect(can(type, AppPermission.ATTENDANCE_TAKE)).toBe(true);
+    }
+    expect(can(UserType.STUDENT, AppPermission.FACES_SCAN)).toBe(false);
+  });
+});
+
 describe('isAuthorized', () => {
   it('rejects a signed-out visitor whatever the rule', () => {
     expect(isAuthorized(null)).toBe(false);

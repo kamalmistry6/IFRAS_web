@@ -5,4 +5,5 @@ export * from './assignments.service';
 export * from './teachers.service';
 export * from './students.service';
 export * from './reports.service';
+export * from './faces.service';
 export * from './academics.service';

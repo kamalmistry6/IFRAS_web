@@ -22,7 +22,8 @@ Pages are numbered by user type: **C** common, **T** teacher, **A** admin, **ST*
 | C2 Shell, C3 error pages | (every signed-in page) | built |
 | C4 Change password | `/account/password` (opened from My profile for students and teachers; from the user menu for administrators until they have a profile page) | built. A user whose `must_change_password` is true can open only this page until they change it |
 | T1 Today (with T3 extra lecture as a dialog) | `/teacher/today` | built |
-| T2 Take attendance | `/teacher/sessions/:id` | built |
+| T2 Take attendance | `/teacher/sessions/:id` | built, with **Scan faces** (camera) while the session is open |
+| F1 Student face enrolment | a card on `/admin/students/:id` | built. Administrators and the head of the student's department: add 3 to 5 photos with the camera or a file, remove one or all |
 | T4 My sessions | `/teacher/sessions` | built |
 | T5 My timetable | `/teacher/timetable` | built |
 | T6 My profile | `/teacher/profile` (from the user menu) | built |
@@ -132,6 +133,17 @@ Each lecture shows `subject_name`, `subject_code`, time, `room` and a badge for 
 **Start rule.** A teacher can start a lecture from 10 minutes before it begins until the end of that day. An earlier day can only be started by a college administrator, and a future day by nobody. Each lecture carries `can_start` and `start_message`: while `can_start` is false, show the Start button disabled with `start_message` under it (for example "You can start this lecture from 9:50 AM (10 minutes before it begins)."). The server enforces the same rule on `POST .../start/` and `POST /attendance/sessions/` (400 with the message), so the screen never has to trust the browser clock. Continuing a session that is already open is never blocked by time. Administrators have no window.
 
 Lectures with `slot: null` are extra lectures created by hand. They have a session, so they use Continue or View. Show a "+ Extra lecture" button that opens T3. Empty list: "No lectures scheduled for this day".
+
+### T2a. Scan faces (on Take attendance, while the session is open)
+
+A **Scan faces** button in the toolbar (permission `FACES_SCAN`: teachers, heads, administrators) opens a camera panel above the list; the browser asks for camera permission. A student stands in front of the camera and the teacher presses **Mark attendance**: one frame goes to `POST /faces/sessions/{id}/scan/`. The answer decides what is shown:
+
+- `MATCH`: the student is marked Present by the server (the list, the totals and a "Face" tag update at once), with an **Undo** (marks Absent by hand). Already marked: said so, no Undo.
+- `UNSURE`: nothing is marked; the closest students are shown as buttons, and the one chosen goes to `POST .../scan/confirm/`.
+- `NO_FACE`, `TOO_SMALL`, `LOW_QUALITY`, `UNKNOWN`: the message is shown (for example "Move closer"); nothing is marked.
+- A note counts the students with no face enrolled, who have to be marked by hand. A face service that is down is a message ("Mark attendance by hand"); manual marking is never affected.
+
+One frame is checked at a time. The camera shows the front camera like a mirror (a **Switch camera** button on devices with two), and is switched off when the panel closes. The teacher reviews the list as usual, then submits. The camera needs HTTPS (or localhost).
 
 ### T2. Take attendance (and view a submitted session)
 
@@ -264,6 +276,12 @@ An `ADMIN` sees and changes only their own college (`college.id` from `/auth/me/
 | **Save** | `POST /students/` body `{"username","password","first_name","last_name","email","college","date_of_birth","phone","address"}` | Create the login and profile. Keep `id` from the `201` response |
 
 Required: `username`, `password`, `first_name`, `last_name`, `college`. Show password rule errors from the server (minimum length 8, not too common, not only digits, not too similar to the username or name). After saving, offer **Enrol this student now**, which opens A5 with the new student's `id`.
+
+### F1. Face enrolment (a card on the student page)
+
+Shown to administrators and to the head of the student's department (permission `FACES_MANAGE`). It shows "Enrolled · 3 of 5" or "Not enrolled", the list of photos (date only, never an image: the photos are not stored, only a face print), **Add photo with the camera** (live camera, a hint for each angle), **Upload a photo**, Remove, and Remove all (with a confirmation). The server's reason is shown when a photo is refused (no face, several faces, too small, unclear, already enrolled for another student, not like the earlier photos).
+
+APIs: `GET /faces/students/{id}/`, `POST /faces/students/{id}/photos/` (multipart `file`), `DELETE /faces/students/{id}/photos/{photo}/`, `DELETE /faces/students/{id}/`.
 
 ### A4. Student details and edit
 
@@ -479,7 +497,7 @@ Read only, including the name and the email: a student's `PATCH` returns 403. Sh
 | C2 App shell | `POST /auth/refresh/`, `GET /auth/me/` |
 | C4 Change password | `POST /auth/change-password/` (returns a new token pair) |
 | T1 Today | `GET /attendance/today/`, `POST /attendance/timetable/{id}/start/` |
-| T2 Take attendance | `GET /attendance/sessions/{id}/`, `PATCH .../records/`, `POST .../submit/`, `POST .../cancel/`, `GET` and `POST .../corrections/` |
+| T2 Take attendance | `GET /attendance/sessions/{id}/`, `PATCH .../records/`, `POST .../submit/`, `POST .../cancel/`, `GET` and `POST .../corrections/`, `POST /faces/sessions/{id}/scan/` and `.../scan/confirm/` |
 | T3 Extra lecture | `GET /attendance/my-assignments/`, `POST /attendance/sessions/` |
 | T4 My sessions | `GET /attendance/sessions/` |
 | T5 My timetable | `GET /attendance/timetable/` |

@@ -46,6 +46,12 @@ export enum AppPermission {
   ATTENDANCE_CORRECT_ANY_TIME = 'attendance.correct.any.time',
   MY_ATTENDANCE_VIEW = 'my.attendance.view',
 
+  // Face recognition
+  /** Enrol and remove a student's face photos: administrators, and a head of department for their own department. */
+  FACES_MANAGE = 'faces.manage',
+  /** Mark attendance with the camera, in a lecture the user may take. */
+  FACES_SCAN = 'faces.scan',
+
   // Dashboard and reports
   DASHBOARD_VIEW = 'dashboard.view',
   REPORTS_VIEW = 'reports.view',
@@ -77,6 +83,8 @@ export const ROLE_PERMISSIONS: Record<UserType, readonly AppPermission[]> = {
     P.TIMETABLE_MANAGE,
     P.LECTURES_TODAY,
     P.ATTENDANCE_TAKE,
+    P.FACES_MANAGE,
+    P.FACES_SCAN,
     P.ATTENDANCE_SESSIONS_VIEW,
     P.ATTENDANCE_CORRECT,
     P.ATTENDANCE_CORRECT_ANY_TIME,
@@ -100,6 +108,8 @@ export const ROLE_PERMISSIONS: Record<UserType, readonly AppPermission[]> = {
     P.TIMETABLE_MANAGE,
     P.LECTURES_TODAY,
     P.ATTENDANCE_TAKE,
+    P.FACES_MANAGE,
+    P.FACES_SCAN,
     P.ATTENDANCE_SESSIONS_VIEW,
     P.ATTENDANCE_CORRECT,
     P.ATTENDANCE_CORRECT_ANY_TIME,
@@ -124,6 +134,8 @@ export const ROLE_PERMISSIONS: Record<UserType, readonly AppPermission[]> = {
     P.LECTURES_TODAY,
     P.MY_ASSIGNMENTS_VIEW,
     P.ATTENDANCE_TAKE,
+    P.FACES_MANAGE,
+    P.FACES_SCAN,
     P.ATTENDANCE_SESSIONS_VIEW,
     P.ATTENDANCE_CORRECT,
     P.ATTENDANCE_CORRECT_ANY_TIME,
@@ -138,6 +150,7 @@ export const ROLE_PERMISSIONS: Record<UserType, readonly AppPermission[]> = {
     P.LECTURES_TODAY,
     P.MY_ASSIGNMENTS_VIEW,
     P.ATTENDANCE_TAKE,
+    P.FACES_SCAN,
     P.ATTENDANCE_SESSIONS_VIEW,
     P.ATTENDANCE_CORRECT,
     P.REPORTS_VIEW,

@@ -2,8 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { StudentEnrollment, StudentProfile } from 'src/app/api/models';
-import { DirectoryService, StudentsService } from 'src/app/api/services';
+import { DirectoryService, FacesService, StudentsService } from 'src/app/api/services';
 import { GlobalException } from 'src/app/core/exceptions';
+import { AppPermission } from 'src/app/auth/enums';
 import { AuthService } from 'src/app/auth/services';
 import { ToastService } from 'src/app/core/services';
 import { AdminModule } from '../admin.module';
@@ -46,6 +47,7 @@ describe('StudentDetailComponent', () => {
     query: Record<string, string> = {},
     getResult: unknown = of(student),
     canManage = true,
+    canFaces = true,
   ) {
     api = {
       get: vi.fn().mockReturnValue(getResult),
@@ -68,8 +70,18 @@ describe('StudentDetailComponent', () => {
         },
         { provide: ToastService, useValue: toast },
         {
+          provide: FacesService,
+          useValue: {
+            status: vi.fn().mockReturnValue(of({ enrolled: false, count: 0, max: 5, photos: [] })),
+          },
+        },
+        {
           provide: AuthService,
-          useValue: { user: null, isAuthorizedNow: () => canManage },
+          useValue: {
+            user: null,
+            isAuthorizedNow: (rule: { permissions?: AppPermission[] }) =>
+              rule.permissions?.includes(AppPermission.FACES_MANAGE) ? canFaces : canManage,
+          },
         },
         {
           provide: ActivatedRoute,
@@ -91,6 +103,27 @@ describe('StudentDetailComponent', () => {
       element: fixture.nativeElement as HTMLElement,
     };
   }
+
+  it('shows the face enrolment to whoever may manage it', () => {
+    const { element } = create();
+
+    expect(element.querySelector('app-student-face')).not.toBeNull();
+    expect(element.textContent).toContain('Face recognition');
+  });
+
+  it('shows it to a head of department too, who may enrol faces but not edit the student', () => {
+    const { element, component } = create([enrollment], {}, of(student), false, true);
+
+    expect(component.canManage).toBe(false);
+    expect(component.canManageFaces).toBe(true);
+    expect(element.querySelector('app-student-face')).not.toBeNull();
+  });
+
+  it('hides it from anyone who may not', () => {
+    const { element } = create([enrollment], {}, of(student), true, false);
+
+    expect(element.querySelector('app-student-face')).toBeNull();
+  });
 
   it('loads the student and then their enrollments by the integer id', () => {
     const { element } = create();

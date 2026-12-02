@@ -1,0 +1,101 @@
+<section class="card faces">
+  <div class="card-header">
+    <h3>Face recognition</h3>
+
+    @if (status) {
+      @if (status.enrolled) {
+        <span class="badge badge-success">Enrolled · {{ status.count }} of {{ status.max }}</span>
+      } @else {
+        <span class="badge badge-neutral">Not enrolled</span>
+      }
+    }
+  </div>
+
+  <div class="card-body stack">
+    @if (loading) {
+      <p class="text-subtle">Loading...</p>
+    }
+
+    @if (problem) {
+      <div class="alert alert-danger" role="alert">
+        <span>{{ problem }}</span>
+      </div>
+    }
+
+    @if (status) {
+      <p class="text-subtle intro">
+        Add 3 to 5 clear photos, with different head angles. Only a face print is kept for each
+        photo, not the photo itself. A student who is not enrolled has to be marked by hand.
+      </p>
+
+      @if (status.photos.length > 0) {
+        <ul class="photos">
+          @for (photo of status.photos; track photo.public_id; let index = $index) {
+            <li>
+              <span class="icon icon-user"></span>
+              <span class="what">
+                Photo {{ index + 1 }}
+                <small class="text-subtle">{{ photo.created_at | date: 'd MMM y, h:mm a' }}</small>
+              </span>
+              <button
+                class="btn btn-secondary btn-sm"
+                type="button"
+                (click)="remove(photo)"
+                [attr.aria-label]="'Remove photo ' + (index + 1)"
+              >
+                Remove
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (full) {
+        <p class="text-subtle">
+          This student has the most photos allowed. Remove one to add another.
+        </p>
+      } @else {
+        <div class="actions">
+          <button
+            class="btn"
+            type="button"
+            [class.btn-primary]="!camera"
+            [class.btn-secondary]="camera"
+            (click)="toggleCamera()"
+          >
+            {{ camera ? 'Close camera' : 'Add photo with the camera' }}
+          </button>
+
+          <label class="btn btn-secondary file">
+            Upload a photo
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="chooseFile($event)"
+            />
+          </label>
+        </div>
+
+        @if (camera) {
+          <div class="camera-panel">
+            <p class="hint">
+              <strong>Photo {{ status.count + 1 }}:</strong> {{ nextHint }}
+            </p>
+            <app-camera
+              buttonLabel="Take photo"
+              busyLabel="Saving..."
+              [busy]="busy"
+              (captured)="add($event)"
+            ></app-camera>
+          </div>
+        }
+      }
+
+      @if (status.enrolled) {
+        <button class="btn btn-secondary btn-sm remove-all" type="button" (click)="removeAll()">
+          Remove all face photos
+        </button>
+      }
+    }
+  </div>
+</section>
