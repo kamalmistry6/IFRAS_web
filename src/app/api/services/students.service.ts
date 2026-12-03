@@ -8,6 +8,7 @@ import {
   StudentCreate,
   StudentImportResult,
   StudentEnrollment,
+  StudentListItem,
   StudentProfile,
   StudentUpdate,
 } from '../models';
@@ -19,11 +20,12 @@ export class StudentsService {
   constructor(private api: ApiClient) {}
 
   /**
-   * One page of students. Filters: search, academic_year, program, year_of_study and
-   * enrollment_status (these four match ONE enrollment together), college (platform administrators).
+   * One page of students, each with its face photo count and current enrollment. Filters: search,
+   * academic_year, program, year_of_study and enrollment_status (these four match ONE enrollment
+   * together), face (enrolled or not_enrolled), college (platform administrators).
    */
-  list(query: ListQuery): Observable<Page<StudentProfile>> {
-    return this.api.get<Page<StudentProfile>>('/students/', query);
+  list(query: ListQuery): Observable<Page<StudentListItem>> {
+    return this.api.get<Page<StudentListItem>>('/students/', query);
   }
 
   get(publicId: string): Observable<StudentProfile> {

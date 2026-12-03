@@ -25,8 +25,12 @@
   align-items: start;
 }
 
-.faces {
-  margin-top: var(--space-4);
+// The right column: enrollments, then face recognition.
+.side {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
 }
 
 .two {

@@ -1,0 +1,101 @@
+<aside class="scan-dock" [class.collapsed]="collapsed" aria-label="Scan faces">
+  <header class="dock-head">
+    <span class="live" aria-hidden="true"></span>
+    <strong>Scan faces</strong>
+    <span class="dock-count">{{ present }}/{{ total }} present</span>
+    <button
+      class="dock-icon fold"
+      type="button"
+      [attr.aria-label]="collapsed ? 'Show the camera' : 'Fold the camera down'"
+      [attr.aria-expanded]="!collapsed"
+      (click)="toggle()"
+    >
+      <span class="icon icon-chevron-down icon-sm"></span>
+    </button>
+    <button class="dock-icon" type="button" aria-label="Close camera" (click)="closed.emit()">
+      <span class="icon icon-x icon-sm"></span>
+    </button>
+  </header>
+
+  <div class="dock-body">
+    <app-camera [showButton]="false" [busy]="scanning" (captured)="captured.emit($event)">
+      <button
+        class="shutter"
+        type="button"
+        aria-label="Mark attendance"
+        title="Mark attendance (Space)"
+        [class.busy]="scanning"
+        [disabled]="scanning"
+        (click)="shoot()"
+      >
+        <span></span>
+      </button>
+    </app-camera>
+
+    <div class="dock-result" aria-live="polite">
+      @if (problem) {
+        <div class="found error" role="alert">
+          <span class="icon icon-alert icon-sm"></span>
+          <p>{{ problem }}</p>
+        </div>
+      }
+
+      @if (result; as r) {
+        @switch (r.status) {
+          @case ('MATCH') {
+            <div class="found success">
+              <span class="tick" aria-hidden="true">
+                <span class="icon icon-check icon-sm"></span>
+              </span>
+              <div class="who">
+                <strong>{{ r.student!.student_name }}</strong>
+                <small>Roll {{ r.student!.roll_number }} · {{ r.message }}</small>
+              </div>
+              @if (!r.already_marked) {
+                <button class="btn btn-ghost btn-sm" type="button" (click)="undo.emit()">
+                  Undo
+                </button>
+              }
+            </div>
+          }
+          @case ('UNSURE') {
+            <div class="found warning">
+              <p><strong>Who is this?</strong> Choose, or try again.</p>
+              <div class="choices">
+                @for (candidate of r.candidates; track candidate.record) {
+                  <button
+                    class="btn btn-secondary btn-sm"
+                    type="button"
+                    [disabled]="scanning"
+                    (click)="choose.emit(candidate)"
+                  >
+                    {{ candidate.student_name }}
+                    <small>Roll {{ candidate.roll_number }}</small>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          @default {
+            <div class="found neutral">
+              <span class="icon icon-info icon-sm"></span>
+              <p>{{ r.message }}</p>
+            </div>
+          }
+        }
+
+        @if (r.not_enrolled > 0) {
+          <p class="note-small">
+            {{ r.not_enrolled }}
+            {{ r.not_enrolled === 1 ? 'student has' : 'students have' }} no face enrolled: mark them
+            by hand.
+          </p>
+        }
+      } @else if (!problem) {
+        <p class="note-small">
+          One student at a time. Press the round button, or Space, to mark attendance.
+        </p>
+      }
+    </div>
+  </div>
+</aside>

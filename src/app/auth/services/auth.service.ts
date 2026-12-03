@@ -36,6 +36,9 @@ import { TokenStorageService } from './token-storage.service';
  *                     the same moment share ONE refresh request.
  *  logout()           clears everything and goes to /login
  */
+/** Remembers, until the user signs out, that they chose to change their password later. */
+const PASSWORD_SKIP_KEY = 'ifras.passwordChangeSkipped';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly userSubject = new BehaviorSubject<CurrentUser | null>(null);
@@ -62,6 +65,21 @@ export class AuthService {
     return this.user !== null;
   }
 
+  /**
+   * The user should choose their own password (an administrator set the current one), and has not
+   * chosen to do it later in this sign-in. The guards then send them to the password page.
+   */
+  get mustChangePassword(): boolean {
+    const user = this.user;
+    return !!user?.must_change_password && readSkip() !== user.public_id;
+  }
+
+  /** "Skip for now": no more asking until the user signs in again. */
+  skipPasswordChange(): void {
+    const user = this.user;
+    if (user) writeSkip(user.public_id);
+  }
+
   get fullName(): string {
     const user = this.user;
     if (!user) return '';
@@ -73,6 +91,8 @@ export class AuthService {
   login(request: LoginRequest, remember = false): Observable<CurrentUser> {
     return this.api.post<TokenPair>('/auth/login/', request, { context: publicRequest() }).pipe(
       tap((tokens) => this.tokens.setTokens(tokens, remember)),
+      // A new sign-in asks again about a password still to be changed.
+      tap(() => writeSkip(null)),
       switchMap(() => this.loadCurrentUser()),
       catchError((error) => {
         // A half-finished login must not leave tokens behind.
@@ -109,6 +129,7 @@ export class AuthService {
   /** Clears the session and shows the login page, with a reason if there is one. */
   logout(reason: LogoutReason = 'signed_out'): void {
     this.tokens.clear();
+    writeSkip(null);
     this.refreshing$ = null;
     this.userSubject.next(null);
     void this.router.navigate(['/login'], { queryParams: { reason } });
@@ -166,5 +187,24 @@ export class AuthService {
   /** Same check as a stream, for templates and directives that must react to sign-in and sign-out. */
   isAuthorize(rule: AuthorizeRule = {}): Observable<boolean> {
     return this.userType$.pipe(map((userType) => isAuthorized(userType, rule)));
+  }
+}
+
+// The skip lives in sessionStorage: it survives a page reload, not closing the browser. Storage can
+// be unavailable (a private window), so a failure only means the user is asked again.
+function readSkip(): string | null {
+  try {
+    return sessionStorage.getItem(PASSWORD_SKIP_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeSkip(publicId: string | null): void {
+  try {
+    if (publicId) sessionStorage.setItem(PASSWORD_SKIP_KEY, publicId);
+    else sessionStorage.removeItem(PASSWORD_SKIP_KEY);
+  } catch {
+    // Nothing to do: the user is simply asked again.
   }
 }

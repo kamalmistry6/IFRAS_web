@@ -79,6 +79,7 @@
           <tr>
             <th>Teacher</th>
             <th>Subject</th>
+            <th>Program · Semester</th>
             <th>Academic year</th>
             <th>Assigned on</th>
             <th></th>
@@ -90,7 +91,14 @@
               <td>
                 <strong>{{ item.teacher_name }}</strong>
               </td>
-              <td>{{ item.subject_name }}</td>
+              <td>
+                <span class="subject">{{ item.subject_name }}</span>
+                <small class="text-subtle">{{ item.subject_code }}</small>
+              </td>
+              <td>
+                <span class="subject">{{ item.program_name }}</span>
+                <small class="text-subtle">Semester {{ item.semester_number }}</small>
+              </td>
               <td>
                 <span class="badge badge-primary">{{ item.academic_year_name }}</span>
               </td>

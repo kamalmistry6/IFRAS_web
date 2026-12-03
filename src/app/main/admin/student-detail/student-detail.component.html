@@ -97,51 +97,54 @@
       }
     </form>
 
-    <section class="card enrollments">
-      <div class="card-header">
-        <h3>Enrollments</h3>
-        @if (canEnrol) {
-          <button class="btn btn-secondary btn-sm" type="button" (click)="openEnrol()">
-            <span class="icon icon-plus icon-sm"></span>
-            Enrol
-          </button>
-        }
-      </div>
-
-      @if (enrollments.length === 0) {
-        <div class="empty-state">
-          <span class="icon icon-layers icon-xl"></span>
-          <h3>Not enrolled yet</h3>
-          <p>A student needs an enrollment to appear in attendance.</p>
-        </div>
-      } @else {
-        <ul class="list">
-          @for (item of enrollments; track item.public_id) {
-            <li>
-              <div class="what">
-                <strong>{{ item.academic_year_name }} · {{ item.program_name }}</strong>
-                <small class="text-muted">
-                  Year {{ item.year_of_study }} · Roll {{ item.roll_number }}
-                </small>
-              </div>
-              <span class="badge" [ngClass]="badge[item.status]">
-                {{ statusLabel[item.status] }}
-              </span>
-              @if (canEnrol) {
-                <button class="btn btn-secondary btn-sm" type="button" (click)="openEdit(item)">
-                  Edit
-                </button>
-              }
-            </li>
+    <!-- The right column: the student's enrollments, then their face enrolment. -->
+    <div class="side">
+      <section class="card enrollments">
+        <div class="card-header">
+          <h3>Enrollments</h3>
+          @if (canEnrol) {
+            <button class="btn btn-secondary btn-sm" type="button" (click)="openEnrol()">
+              <span class="icon icon-plus icon-sm"></span>
+              Enrol
+            </button>
           }
-        </ul>
-      }
-    </section>
-  </div>
+        </div>
 
-  @if (canManageFaces) {
-    <app-student-face [student]="s"></app-student-face>
-  }
+        @if (enrollments.length === 0) {
+          <div class="empty-state">
+            <span class="icon icon-layers icon-xl"></span>
+            <h3>Not enrolled yet</h3>
+            <p>A student needs an enrollment to appear in attendance.</p>
+          </div>
+        } @else {
+          <ul class="list">
+            @for (item of enrollments; track item.public_id) {
+              <li>
+                <div class="what">
+                  <strong>{{ item.academic_year_name }} · {{ item.program_name }}</strong>
+                  <small class="text-muted">
+                    Year {{ item.year_of_study }} · Roll {{ item.roll_number }}
+                  </small>
+                </div>
+                <span class="badge" [ngClass]="badge[item.status]">
+                  {{ statusLabel[item.status] }}
+                </span>
+                @if (canEnrol) {
+                  <button class="btn btn-secondary btn-sm" type="button" (click)="openEdit(item)">
+                    Edit
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (canManageFaces) {
+        <app-student-face [student]="s"></app-student-face>
+      }
+    </div>
+  </div>
 
   @if (showEnrollment) {
     <app-enrollment-dialog

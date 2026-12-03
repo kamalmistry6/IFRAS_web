@@ -1,14 +1,22 @@
-import { ChangeDetectionStrategy, Component, Input, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  Input,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { filter, switchMap } from 'rxjs';
 import { FacePhoto, FaceStatus, StudentProfile } from 'src/app/api/models';
 import { FacesService } from 'src/app/api/services';
 import { GlobalException } from 'src/app/core/exceptions';
 import { ConfirmService, ToastService } from 'src/app/core/services';
+import { CameraComponent } from 'src/app/shared/components/camera/camera.component';
 
 /**
- * Face enrolment of one student, on their page: how many photos are enrolled, adding a photo with
- * the camera or from a file, and removing them. Only a face print is kept for each photo, never the
- * photo. For administrators and the head of the student's department.
+ * Face enrolment of one student, on their page: how many photos are enrolled (a ring that fills),
+ * adding a photo with the camera (in a popup) or from a file, and removing them. Only a face print is
+ * kept for each photo, never the photo. For administrators and the head of the student's department.
  */
 @Component({
   selector: 'app-student-face',
@@ -25,10 +33,12 @@ export class StudentFaceComponent implements OnInit {
   /** A problem with the last photo or with loading, in the server's words. */
   problem = '';
 
-  /** The camera is open. */
+  /** The camera popup is open. */
   camera = false;
   /** A photo is on its way to the server. */
   busy = false;
+
+  @ViewChild(CameraComponent) cameraView?: CameraComponent;
 
   constructor(
     private faces: FacesService,
@@ -56,6 +66,11 @@ export class StudentFaceComponent implements OnInit {
     });
   }
 
+  /** How the student is called in the status line. */
+  get firstName(): string {
+    return this.student.first_name || this.student.full_name;
+  }
+
   /** The student has the most photos allowed. */
   get full(): boolean {
     return !!this.status && this.status.count >= this.status.max;
@@ -76,6 +91,34 @@ export class StudentFaceComponent implements OnInit {
   toggleCamera(): void {
     this.camera = !this.camera;
     this.problem = '';
+  }
+
+  closeCamera(): void {
+    this.camera = false;
+    this.problem = '';
+  }
+
+  /** The round button over the picture. */
+  shoot(): void {
+    if (!this.busy) this.cameraView?.capture();
+  }
+
+  /** While the popup is open: Escape closes it, Space takes a photo. */
+  @HostListener('document:keydown', ['$event'])
+  onKey(event: KeyboardEvent): void {
+    if (!this.camera) return;
+
+    if (event.key === 'Escape') {
+      this.closeCamera();
+      return;
+    }
+
+    // Space still presses a focused button (Close camera, the shutter itself).
+    const target = event.target as HTMLElement | null;
+    if (event.key !== ' ' || target?.closest('input, textarea, select, button')) return;
+
+    event.preventDefault();
+    this.shoot();
   }
 
   /** A photo from the camera, or from a chosen file. */

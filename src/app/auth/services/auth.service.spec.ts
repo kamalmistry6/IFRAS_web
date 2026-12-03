@@ -180,6 +180,67 @@ describe('AuthService', () => {
     });
   });
 
+  describe('a password still to be changed', () => {
+    const signIn = (mustChange: boolean) => {
+      auth.login({ username: 'a', password: 'b' }).subscribe();
+      http.expectOne(`${base}/auth/login/`).flush({ access: 'a', refresh: 'r' });
+      http.expectOne(`${base}/auth/me/`).flush({ ...teacher, must_change_password: mustChange });
+    };
+
+    it('asks for a new password while the flag is set', () => {
+      signIn(true);
+
+      expect(auth.mustChangePassword).toBe(true);
+    });
+
+    it('never asks when the flag is not set', () => {
+      signIn(false);
+
+      expect(auth.mustChangePassword).toBe(false);
+    });
+
+    it('stops asking after "Skip for now", also after a page reload', () => {
+      signIn(true);
+
+      auth.skipPasswordChange();
+
+      expect(auth.mustChangePassword).toBe(false);
+      expect(sessionStorage.getItem('ifras.passwordChangeSkipped')).toBe(teacher.public_id);
+    });
+
+    it('asks again at the next sign-in', () => {
+      signIn(true);
+      auth.skipPasswordChange();
+
+      signIn(true);
+
+      expect(auth.mustChangePassword).toBe(true);
+    });
+
+    it('forgets the skip when the user signs out', () => {
+      signIn(true);
+      auth.skipPasswordChange();
+
+      auth.logout();
+
+      expect(sessionStorage.getItem('ifras.passwordChangeSkipped')).toBeNull();
+    });
+
+    it('does not carry a skip over to another user', () => {
+      signIn(true);
+      sessionStorage.setItem('ifras.passwordChangeSkipped', 'someone-else');
+
+      expect(auth.mustChangePassword).toBe(true);
+    });
+
+    it('does nothing when nobody is signed in', () => {
+      auth.skipPasswordChange();
+
+      expect(auth.mustChangePassword).toBe(false);
+      expect(sessionStorage.getItem('ifras.passwordChangeSkipped')).toBeNull();
+    });
+  });
+
   describe('logout', () => {
     it('clears everything and goes to the login page with the reason', () => {
       tokens.setTokens({ access: 'a', refresh: 'r' }, true);

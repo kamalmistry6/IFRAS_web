@@ -18,6 +18,11 @@ import { HomeRedirectGuard, NoAuthGuard } from './no-auth.guard';
 const auth = {
   userType: null as UserType | null,
   user: null as { must_change_password: boolean } | null,
+  /** The user chose "Skip for now" (AuthService remembers it until they sign out). */
+  skipped: false,
+  get mustChangePassword(): boolean {
+    return !!this.user?.must_change_password && !this.skipped;
+  },
   get isAuthenticated(): boolean {
     return this.userType !== null;
   },
@@ -92,7 +97,10 @@ describe('route guards', () => {
     beforeEach(() => {
       auth.userType = UserType.STUDENT;
       auth.user = { must_change_password: true };
+      auth.skipped = false;
     });
+
+    afterEach(() => (auth.skipped = false));
 
     it('is sent to the password page from any other page', () => {
       expect(outcome(run(AuthGuard, route(), state('/student/attendance')))).toBe(
@@ -111,6 +119,14 @@ describe('route guards', () => {
       expect(outcome(run(AuthMatchGuard, area, [new UrlSegment('student', {})]))).toBe(
         '/account/password',
       );
+    });
+
+    it('is let through everywhere after choosing to skip it for now', () => {
+      auth.skipped = true;
+      const area = { data: { roles: [UserType.STUDENT] } } as unknown as Route;
+
+      expect(outcome(run(AuthGuard, route(), state('/student/attendance')))).toBe(true);
+      expect(outcome(run(AuthMatchGuard, area, [new UrlSegment('student', {})]))).toBe(true);
     });
 
     it('is let through again once the flag is cleared', () => {

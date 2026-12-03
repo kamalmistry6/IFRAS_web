@@ -342,16 +342,17 @@ describe('TakeAttendanceComponent', () => {
 
     it('opens and closes the camera panel from the Scan faces button', () => {
       const { element, fixture } = create('OPEN', UserType.TEACHER, true);
-      expect(element.querySelector('app-camera')).toBeNull();
+      expect(element.querySelector('app-scan-dock')).toBeNull();
 
       scanButton(element)!.click();
       fixture.detectChanges();
-      expect(element.querySelector('app-camera')).not.toBeNull();
-      expect(text(element)).toContain('Mark attendance');
+      expect(element.querySelector('app-scan-dock app-camera')).not.toBeNull();
+      expect(text(element)).toContain('to mark attendance');
+      expect(element.querySelector('.dock-count')?.textContent).toContain('0/2 present');
 
       scanButton(element)!.click();
       fixture.detectChanges();
-      expect(element.querySelector('app-camera')).toBeNull();
+      expect(element.querySelector('app-scan-dock')).toBeNull();
     });
 
     it('marks the student the server recognised, in the list and the totals', () => {

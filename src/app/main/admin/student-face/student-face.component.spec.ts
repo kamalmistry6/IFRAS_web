@@ -267,6 +267,134 @@ describe('StudentFaceComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Server error');
   });
 
+  /** The text of an element that may be missing, with spaces tidied. */
+  const textOf = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ') ?? '';
+
+  describe('the card', () => {
+    it("says in plain words what the enrolment means, using the student's first name", () => {
+      const named = { ...student, first_name: 'Rahul' } as StudentProfile;
+      const { element, fixture } = create(status(0));
+      fixture.componentRef.setInput('student', named);
+      fixture.detectChanges();
+
+      expect(textOf(element.querySelector('.lead'))).toContain(
+        'Not set up yet: Rahul is marked by hand',
+      );
+
+      fixture.componentInstance.status = status(3);
+      fixture.detectChanges();
+
+      expect(textOf(element.querySelector('.lead'))).toContain(
+        'Ready: the camera can mark Rahul present',
+      );
+    });
+
+    it('falls back to the full name when there is no first name', () => {
+      const { component } = create(status(0));
+
+      expect(component.firstName).toBe('Rahul Sharma');
+    });
+
+    it('fills the ring with the share of photos enrolled, green once enrolled', () => {
+      const none = create(status(0));
+      const ring = () => none.element.querySelector<HTMLElement>('.ring')!;
+      expect(ring().style.getPropertyValue('--filled')).toBe('0');
+      expect(ring().classList.contains('done')).toBe(false);
+      expect(textOf(ring())).toContain('0/5');
+
+      none.component.status = status(2);
+      none.fixture.detectChanges();
+
+      expect(ring().style.getPropertyValue('--filled')).toBe('0.4');
+      expect(ring().classList.contains('done')).toBe(true);
+    });
+  });
+
+  describe('the camera popup', () => {
+    const popup = (element: HTMLElement) => element.querySelector('.modal-backdrop');
+
+    function open(initial = status(1)) {
+      const view = create(initial);
+      view.component.toggleCamera();
+      view.fixture.detectChanges();
+      return view;
+    }
+
+    it('opens over the page with the angle to take next', () => {
+      const { element } = open();
+
+      expect(popup(element)).not.toBeNull();
+      expect(element.querySelector('[role="dialog"]')?.getAttribute('aria-modal')).toBe('true');
+      expect(textOf(element.querySelector('.modal'))).toContain('Photo 2:');
+      expect(textOf(element.querySelector('.modal-header'))).toContain('1 of 5');
+    });
+
+    it('closes with its button, a click outside, or Escape', () => {
+      const { component, element, fixture } = open();
+
+      element.querySelector<HTMLButtonElement>('.modal-header button')!.click();
+      expect(component.camera).toBe(false);
+
+      component.toggleCamera();
+      fixture.detectChanges();
+      (popup(element) as HTMLElement).click();
+      expect(component.camera).toBe(false);
+
+      component.toggleCamera();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(component.camera).toBe(false);
+    });
+
+    it('stays open for a click inside it', () => {
+      const { component, element } = open();
+
+      element.querySelector<HTMLElement>('.modal')!.click();
+
+      expect(component.camera).toBe(true);
+    });
+
+    it('takes a photo with the round button or Space, one at a time', () => {
+      const { component } = open();
+      const capture = vi.fn();
+      component.cameraView = { capture } as unknown as typeof component.cameraView;
+
+      component.shoot();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      component.busy = true;
+      component.shoot();
+
+      expect(capture).toHaveBeenCalledTimes(2);
+    });
+
+    it('leaves Space alone on a focused button, and when the popup is closed', () => {
+      const { component } = open();
+      const capture = vi.fn();
+      component.cameraView = { capture } as unknown as typeof component.cameraView;
+      const button = document.createElement('button');
+      document.body.append(button);
+
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      component.closeCamera();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+
+      expect(capture).not.toHaveBeenCalled();
+      button.remove();
+    });
+
+    it('shows a refused photo inside the popup, not on the card', () => {
+      const { component, element, fixture } = open();
+      faces['addPhoto'].mockReturnValue(
+        throwError(() => new GlobalException({ status: 400, message: 'Move closer.' })),
+      );
+
+      component.add(new Blob(['x']));
+      fixture.detectChanges();
+
+      expect(textOf(element.querySelector('.modal [role="alert"]'))).toContain('Move closer.');
+      expect(element.querySelector('.faces [role="alert"]')).toBeNull();
+    });
+  });
+
   it('suggests a different angle for each photo', () => {
     const { component } = create(status(0));
     const hints = new Set<string>();

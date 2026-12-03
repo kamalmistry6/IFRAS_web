@@ -36,7 +36,7 @@ export function ruleFromRouteData(data: Data | undefined): AuthorizeRule {
  *
  * Not signed in            -> /login?returnUrl=...
  * Signed in but not allowed -> /forbidden
- * Must choose a new password -> /account/password, and nothing else, until they have
+ * Must choose a new password -> /account/password, until they change it or choose "Skip for now"
  */
 export const AuthGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
@@ -46,7 +46,7 @@ export const AuthGuard: CanActivateFn = (route, state) => {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
   }
 
-  if (auth.user?.must_change_password && !state.url.split('?')[0].startsWith(PASSWORD_ROUTE)) {
+  if (auth.mustChangePassword && !state.url.split('?')[0].startsWith(PASSWORD_ROUTE)) {
     return router.createUrlTree([PASSWORD_ROUTE]);
   }
 
@@ -70,8 +70,8 @@ export const AuthMatchGuard: CanMatchFn = (route, segments: UrlSegment[]) => {
     return router.createUrlTree(['/login'], { queryParams: { returnUrl } });
   }
 
-  // Every area is closed until the password has been changed (the account area is not one of them).
-  if (auth.user?.must_change_password) return router.createUrlTree([PASSWORD_ROUTE]);
+  // Every area waits until the password is changed or skipped (the account area is not one of them).
+  if (auth.mustChangePassword) return router.createUrlTree([PASSWORD_ROUTE]);
 
   return auth.isAuthorizedNow(ruleFromRouteData(route.data))
     ? true

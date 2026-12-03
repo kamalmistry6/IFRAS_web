@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { SharedModule } from 'src/app/shared/shared.module';
+import { ScanDockComponent } from './scan-dock/scan-dock.component';
 import { SessionsListComponent } from './sessions-list/sessions-list.component';
 import { TakeAttendanceComponent } from './take-attendance/take-attendance.component';
 
@@ -15,7 +16,7 @@ import { TakeAttendanceComponent } from './take-attendance/take-attendance.compo
  * an administrator has none), so the screens are the same.
  */
 @NgModule({
-  declarations: [SessionsListComponent, TakeAttendanceComponent],
+  declarations: [ScanDockComponent, SessionsListComponent, TakeAttendanceComponent],
   imports: [SharedModule],
   exports: [SessionsListComponent, TakeAttendanceComponent],
 })

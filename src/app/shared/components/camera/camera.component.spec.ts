@@ -1,3 +1,4 @@
+import { ChangeDetectionStrategy, Component, NgModule } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SharedModule } from '../../shared.module';
 import { CameraComponent } from './camera.component';
@@ -103,8 +104,10 @@ describe('CameraComponent', () => {
     ['NotAllowedError', 'blocked'],
     ['SecurityError', 'blocked'],
     ['NotFoundError', 'No camera was found'],
+    ['NotFoundError', 'switched on'],
     ['NotReadableError', 'used by another app'],
     ['AbortError', 'could not be started'],
+    ['AbortError', 'camera key or a sliding cover'],
   ])('explains a %s in plain words', async (name, words) => {
     getUserMedia.mockRejectedValue(Object.assign(new Error(name), { name }));
 
@@ -166,6 +169,7 @@ describe('CameraComponent', () => {
     component.captured.subscribe((blob) => emitted.push(blob));
 
     button().click();
+    await fixture.whenStable();
     fixture.detectChanges();
 
     expect(emitted.length).toBe(1);
@@ -239,6 +243,42 @@ describe('CameraComponent', () => {
     expect(getUserMedia.mock.calls.at(-1)![0].video.facingMode).toBe('environment');
   });
 
+  it('gives a frame on request, at the width and quality asked for', async () => {
+    const { component, element } = await create();
+    const asked: unknown[][] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      callback: BlobCallback,
+      type?: string,
+      quality?: unknown,
+    ) {
+      asked.push([this.width, this.height, type, quality]);
+      callback(new Blob(['frame'], { type }));
+    });
+    sizeVideo(element, 1280, 720);
+
+    const frame = await component.grab(640, 0.85);
+
+    expect(frame?.type).toBe('image/jpeg');
+    expect(asked).toEqual([[640, 360, 'image/jpeg', 0.85]]);
+  });
+
+  it('gives no frame while the camera is not live', async () => {
+    useCamera(undefined);
+    const { component } = await create();
+
+    expect(await component.grab()).toBeNull();
+  });
+
+  it('can leave out its button, for a parent that takes the frames itself', async () => {
+    const { element } = await create({ showButton: false });
+
+    expect(element.querySelector('.btn-primary')).toBeNull();
+  });
+
   it('switches the camera off when it goes away', async () => {
     const live = stream();
     getUserMedia.mockResolvedValue(live.media);
@@ -274,5 +314,52 @@ describe('CameraComponent', () => {
     await Promise.resolve();
 
     expect(late.track.stop).toHaveBeenCalled();
+  });
+});
+
+@Component({
+  selector: 'app-camera-host',
+  standalone: false,
+  changeDetection: ChangeDetectionStrategy.Eager,
+  template: `<app-camera><p class="guide">Fit your face in the oval</p></app-camera>`,
+})
+class CameraHostComponent {}
+
+@NgModule({ declarations: [CameraHostComponent], imports: [SharedModule] })
+class CameraHostModule {}
+
+describe('CameraComponent drawing over the picture', () => {
+  const original = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (original) Object.defineProperty(navigator, 'mediaDevices', original);
+    else delete (navigator as unknown as Record<string, unknown>)['mediaDevices'];
+  });
+
+  async function host(media: unknown) {
+    Object.defineProperty(navigator, 'mediaDevices', { value: media, configurable: true });
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    TestBed.configureTestingModule({ imports: [CameraHostModule] });
+    const fixture = TestBed.createComponent(CameraHostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('shows the guide over the live picture', async () => {
+    const element = await host({
+      getUserMedia: () => Promise.resolve({ getTracks: () => [] }),
+      enumerateDevices: () => Promise.resolve([]),
+    });
+
+    expect(element.querySelector('.frame .guide')?.textContent).toContain('oval');
+  });
+
+  it('shows no guide while there is no picture', async () => {
+    const element = await host(undefined);
+
+    expect(element.querySelector('.guide')).toBeNull();
   });
 });

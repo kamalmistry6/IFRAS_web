@@ -59,7 +59,7 @@ export class TakeAttendanceComponent implements OnInit, OnDestroy {
   correctionReason = '';
   savingCorrection = false;
 
-  /** The camera panel is open (Scan faces). */
+  /** The floating camera is open (Scan faces). */
   showCamera = false;
   /** One frame is on its way to the server. */
   scanning = false;

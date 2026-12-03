@@ -75,6 +75,15 @@
     </select>
   </div>
 
+  <div class="form-field narrow">
+    <label class="form-label" for="face-filter">Face</label>
+    <select id="face-filter" class="select" formControlName="face">
+      <option value="">Any</option>
+      <option value="enrolled">Enrolled</option>
+      <option value="not_enrolled">Not enrolled</option>
+    </select>
+  </div>
+
   @if (hasFilters) {
     <button class="btn btn-ghost" type="button" (click)="clearFilters()">Clear</button>
   }
@@ -112,6 +121,8 @@
           <tr>
             <th>Student</th>
             <th>Username</th>
+            <th>Enrollment</th>
+            <th>Face</th>
             <th>Phone</th>
             <th>Date of birth</th>
           </tr>
@@ -126,6 +137,31 @@
                 </span>
               </td>
               <td class="text-muted">{{ student.username }}</td>
+              <td class="enrolment">
+                @if (student.current_enrollment; as current) {
+                  <span class="program">{{ current.program_name }}</span>
+                  <small class="text-muted">
+                    Year {{ current.year_of_study }}
+                    @if (current.status !== 'ACTIVE') {
+                      <span class="badge" [ngClass]="statusBadge[current.status]">
+                        {{ statusLabel[current.status] }}
+                      </span>
+                    }
+                  </small>
+                } @else {
+                  <span class="badge badge-neutral">Not enrolled</span>
+                }
+              </td>
+              <td class="nowrap">
+                @if (student.face_photos > 0) {
+                  <span class="badge badge-success">
+                    <span class="icon icon-check icon-sm"></span>
+                    {{ student.face_photos }} {{ student.face_photos === 1 ? 'photo' : 'photos' }}
+                  </span>
+                } @else {
+                  <span class="badge badge-neutral">Not enrolled</span>
+                }
+              </td>
               <td>{{ student.phone || '-' }}</td>
               <td class="text-muted nowrap">
                 {{ student.date_of_birth ? (student.date_of_birth | date: 'd MMM y') : '-' }}

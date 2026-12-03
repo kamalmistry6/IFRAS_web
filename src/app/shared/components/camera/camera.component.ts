@@ -47,19 +47,26 @@ type CameraState = 'starting' | 'live' | 'error';
           </div>
         }
 
+        @if (state === 'live') {
+          <!-- Anything drawn over the picture, such as a guide for the face. -->
+          <ng-content></ng-content>
+        }
+
         <div class="flash" [class.on]="flashing"></div>
       </div>
 
       <div class="controls">
-        <button
-          class="btn btn-primary btn-lg"
-          type="button"
-          [class.is-loading]="busy"
-          [disabled]="state !== 'live' || disabled || busy"
-          (click)="capture()"
-        >
-          {{ busy ? busyLabel : buttonLabel }}
-        </button>
+        @if (showButton) {
+          <button
+            class="btn btn-primary btn-lg"
+            type="button"
+            [class.is-loading]="busy"
+            [disabled]="state !== 'live' || disabled || busy"
+            (click)="capture()"
+          >
+            {{ busy ? busyLabel : buttonLabel }}
+          </button>
+        }
 
         @if (canSwitch) {
           <button class="btn btn-secondary" type="button" (click)="switchCamera()">
@@ -78,8 +85,9 @@ type CameraState = 'starting' | 'live' | 'error';
 
       .frame {
         position: relative;
-        aspect-ratio: 4 / 3;
-        max-height: 24rem;
+        // A parent may change the shape and height (a phone wants a tall picture).
+        aspect-ratio: var(--camera-ratio, 4 / 3);
+        max-height: var(--camera-max-height, 24rem);
         width: 100%;
         overflow: hidden;
         border-radius: var(--radius-lg);
@@ -89,7 +97,9 @@ type CameraState = 'starting' | 'live' | 'error';
       video {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        // Fill the box (cropping the edges), or "contain" to show the whole picture: a phone's tall
+        // picture in a wide box would otherwise look zoomed in.
+        object-fit: var(--camera-fit, cover);
       }
 
       // A mirror feels natural for the front camera. The photo that is sent is not mirrored.
@@ -151,6 +161,8 @@ export class CameraComponent implements OnInit, OnDestroy {
   @Input() disabled = false;
   /** Show the front camera like a mirror. */
   @Input() mirror = true;
+  /** Show the button; without it the parent takes frames itself with `grab()`. */
+  @Input() showButton = true;
 
   /** One still frame, as a JPEG. */
   @Output() captured = new EventEmitter<Blob>();
@@ -226,23 +238,36 @@ export class CameraComponent implements OnInit, OnDestroy {
 
   /** Takes one frame. Nothing happens while the camera is not live, or the parent is busy. */
   capture(): void {
-    if (this.state !== 'live' || this.busy || this.disabled) return;
+    if (this.busy || this.disabled) return;
+
+    void this.grab().then((blob) => {
+      if (!blob) return;
+      this.flash();
+      this.captured.emit(blob);
+    });
+  }
+
+  /**
+   * One frame of the live picture, as a JPEG at most `maxWidth` wide; null while the camera is not
+   * live. For a parent that takes frames itself (a guided face scan takes one every moment).
+   */
+  grab(maxWidth = MAX_WIDTH, quality = JPEG_QUALITY): Promise<Blob | null> {
+    if (this.state !== 'live') return Promise.resolve(null);
 
     const video = this.video.nativeElement;
     const { videoWidth, videoHeight } = video;
-    if (!videoWidth || !videoHeight) return;
+    if (!videoWidth || !videoHeight) return Promise.resolve(null);
 
-    const scale = Math.min(1, MAX_WIDTH / videoWidth);
+    const scale = Math.min(1, maxWidth / videoWidth);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(videoWidth * scale);
     canvas.height = Math.round(videoHeight * scale);
 
     const context = canvas.getContext('2d');
-    if (!context) return;
+    if (!context) return Promise.resolve(null);
 
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    this.flash();
-    canvas.toBlob((blob) => blob && this.captured.emit(blob), 'image/jpeg', JPEG_QUALITY);
+    return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
   }
 
   private flash(): void {
@@ -271,11 +296,11 @@ export class CameraComponent implements OnInit, OnDestroy {
         return "The camera is blocked. Allow it with the camera icon in the browser's address bar, then try again.";
       case 'NotFoundError':
       case 'OverconstrainedError':
-        return 'No camera was found on this device.';
+        return 'No camera was found on this device. Connect one, or check that it is switched on.';
       case 'NotReadableError':
         return 'The camera is being used by another app. Close it, then try again.';
       default:
-        return 'The camera could not be started.';
+        return 'The camera could not be started. Check that a camera is connected and switched on (some laptops have a camera key or a sliding cover), and that no other app is using it.';
     }
   }
 }

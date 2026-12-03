@@ -24,9 +24,9 @@ function sameAsNewPassword(control: AbstractControl): ValidationErrors | null {
 /**
  * C4: the signed-in user changes their own password.
  *
- * Also the page a new student or teacher is sent to at the first sign-in: they must replace the
- * password an administrator gave them before they can use anything else. In that case there is no
- * way out of the page, and after saving the user goes to their home page.
+ * Also the page a new student or teacher is sent to at each sign-in while they still use the
+ * password an administrator gave them. They can choose their own, or "Skip for now" until the next
+ * sign-in; either way they then go to their home page.
  */
 @Component({
   selector: 'app-change-password',
@@ -72,6 +72,12 @@ export class ChangePasswordComponent {
     this.form.controls['new_password'].valueChanges.subscribe(() =>
       this.form.controls['confirm'].updateValueAndValidity({ emitEvent: false }),
     );
+  }
+
+  /** "Skip for now": into the app with the given password; asked again at the next sign-in. */
+  skip(): void {
+    this.auth.skipPasswordChange();
+    void this.router.navigateByUrl(this.home);
   }
 
   togglePasswords(): void {

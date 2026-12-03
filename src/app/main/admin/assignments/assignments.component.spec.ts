@@ -16,6 +16,9 @@ const item = (overrides: Partial<TeacherSubjectAssignment> = {}): TeacherSubject
     teacher_name: 'Amit Patil',
     subject_offering: 9,
     subject_name: 'Machine Learning',
+    subject_code: '58099',
+    program_name: 'MSc IT',
+    semester_number: 3,
     academic_year_name: '2026-2027',
     created_at: '2026-10-01T10:00:00+05:30',
     ...overrides,
@@ -97,6 +100,18 @@ describe('AssignmentsComponent', () => {
     expect(element.querySelector('tbody')?.textContent).toContain('Amit Patil');
     expect(element.querySelector('tbody')?.textContent).toContain('Machine Learning');
     expect(element.querySelector('tbody')?.textContent).toContain('2026-2027');
+  });
+
+  it("shows each subject's code, and the program and semester it belongs to", () => {
+    const { element } = create();
+    const cells = [...element.querySelectorAll('tbody tr td')].map((td) =>
+      td.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+
+    expect(element.querySelector('thead')?.textContent).toContain('Program · Semester');
+    // Name and detail are on separate lines (no space between them in the text).
+    expect(cells[1]).toBe('Machine Learning58099');
+    expect(cells[2]).toBe('MSc ITSemester 3');
   });
 
   it('filters by teacher and year at once, from page 1', () => {

@@ -1,0 +1,269 @@
+@use 'styles/mixins' as m;
+
+// The floating camera: pinned to the bottom right, above the Submit bar, so the student list stays
+// in view. On a phone it is a panel along the bottom, above the Submit bar.
+.scan-dock {
+  position: fixed;
+  right: var(--space-5);
+  bottom: 6.5rem;
+  z-index: 50; // over the Submit bar, under dialogs
+  display: flex;
+  flex-direction: column;
+  width: 21rem;
+  max-height: calc(100vh - 9rem);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: dock-in 180ms ease-out;
+
+  &.collapsed {
+    .dock-body {
+      display: none;
+    }
+
+    .fold .icon {
+      transform: rotate(180deg);
+    }
+  }
+
+  @include m.down(sm) {
+    right: var(--space-2);
+    bottom: 6.25rem;
+    left: var(--space-2);
+    width: auto;
+    max-height: calc(100vh - 7.5rem);
+
+    .dock-head {
+      padding-block: var(--space-1);
+    }
+
+    .dock-body {
+      gap: var(--space-2);
+      padding: var(--space-2);
+      // A smaller picture, so the list behind stays in view, and all of it: a phone's camera gives a
+      // tall picture, which filling the wide box would crop (it looked zoomed in).
+      --camera-max-height: 34vh;
+      --camera-fit: contain;
+    }
+  }
+}
+
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+// The title bar in the page banner's colours, so the window stands out from the list.
+.dock-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  background: linear-gradient(120deg, var(--color-primary), var(--color-primary-light));
+  color: var(--color-on-primary);
+
+  strong {
+    font-size: var(--text-sm);
+  }
+
+  // A red light that pulses while the camera is on.
+  .live {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: var(--radius-full);
+    background: #ff4d4f;
+    box-shadow: 0 0 0 2px rgb(255 255 255 / 85%);
+    animation: live-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.dock-count {
+  margin-left: auto;
+  padding: 0.05rem var(--space-2);
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 92%);
+  color: var(--color-success-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.dock-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: rgb(255 255 255 / 85%);
+  cursor: pointer;
+
+  .icon {
+    transition: transform var(--transition);
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 16%);
+    color: #fff;
+  }
+}
+
+.dock-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+// The round button, over the bottom of the picture.
+.shutter {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0;
+  transform: translateX(-50%);
+  border: 4px solid #fff;
+  border-radius: var(--radius-full);
+  background: rgb(255 255 255 / 25%);
+  box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
+  cursor: pointer;
+  transition: transform var(--transition);
+
+  span {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: var(--radius-full);
+    background: #fff;
+    transition: transform var(--transition);
+  }
+
+  &:hover span {
+    transform: scale(0.92);
+  }
+
+  &:active span {
+    transform: scale(0.8);
+  }
+
+  // Checking the last frame: the ring turns.
+  &.busy {
+    border-color: rgb(255 255 255 / 35%);
+    border-top-color: #fff;
+    animation: shutter-spin 800ms linear infinite;
+    cursor: progress;
+
+    span {
+      transform: scale(0.6);
+      opacity: 0.6;
+    }
+  }
+}
+
+@keyframes shutter-spin {
+  to {
+    transform: translateX(-50%) rotate(360deg);
+  }
+}
+
+.dock-result {
+  display: grid;
+  gap: var(--space-2);
+}
+
+// What the last frame found.
+.found {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+
+  p {
+    margin: 0;
+  }
+
+  small {
+    display: block;
+    color: var(--color-text-subtle);
+  }
+
+  .who {
+    flex: 1;
+    min-width: 0;
+
+    strong,
+    small {
+      @include m.truncate;
+    }
+  }
+
+  &.success {
+    background: var(--color-success-soft);
+    color: var(--color-success-text);
+
+    small {
+      color: inherit;
+      opacity: 0.85;
+    }
+
+    .tick {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: var(--radius-full);
+      background: var(--color-success);
+      color: #fff;
+    }
+  }
+
+  &.warning {
+    display: grid;
+    background: var(--color-warning-soft);
+    color: var(--color-warning-text);
+  }
+
+  &.neutral {
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+  }
+
+  &.error {
+    background: var(--color-danger-soft);
+    color: var(--color-danger-text);
+  }
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .btn {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.note-small {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+}

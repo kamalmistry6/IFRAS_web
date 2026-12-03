@@ -11,14 +11,24 @@ import {
   switchMap,
   tap,
 } from 'rxjs';
-import { AcademicYear, College, Program, StudentProfile } from 'src/app/api/models';
+import {
+  AcademicYear,
+  College,
+  EnrollmentStatus,
+  Program,
+  StudentListItem,
+  StudentProfile,
+} from 'src/app/api/models';
 import { DirectoryService, StudentsService } from 'src/app/api/services';
 import { AppPermission } from 'src/app/auth/enums';
 import { AuthService } from 'src/app/auth/services';
 import { GlobalException } from 'src/app/core/exceptions';
 import { ToastService } from 'src/app/core/services';
 import { PAGE_SIZE, PageRange, applyServerErrors, pageRange } from 'src/app/shared/utils';
-import { ENROLLMENT_STATUSES } from '../enrollment-dialog/enrollment-dialog.component';
+import {
+  ENROLLMENT_BADGE,
+  ENROLLMENT_STATUSES,
+} from '../enrollment-dialog/enrollment-dialog.component';
 
 /** A2 and A3: the students of the college. Search and filter them, open one, or add a new one. */
 @Component({
@@ -30,9 +40,13 @@ import { ENROLLMENT_STATUSES } from '../enrollment-dialog/enrollment-dialog.comp
 })
 export class StudentsComponent implements OnInit, OnDestroy {
   readonly statuses = ENROLLMENT_STATUSES;
+  readonly statusBadge = ENROLLMENT_BADGE;
+  readonly statusLabel = Object.fromEntries(
+    ENROLLMENT_STATUSES.map((status) => [status.value, status.label]),
+  ) as Record<EnrollmentStatus, string>;
 
   // The list, its filters and its pages
-  students: StudentProfile[] = [];
+  students: StudentListItem[] = [];
   count = 0;
   page = 1;
   filters: FormGroup;
@@ -71,6 +85,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
       program: '',
       yearOfStudy: '',
       status: '',
+      face: '',
     });
     this.form = fb.nonNullable.group({
       first_name: ['', [Validators.required]],
@@ -121,6 +136,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
         controls['program'].valueChanges,
         controls['yearOfStudy'].valueChanges,
         controls['status'].valueChanges,
+        controls['face'].valueChanges,
       ).subscribe(() => {
         this.page = 1;
         this.reload$.next();
@@ -167,7 +183,14 @@ export class StudentsComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
-    this.filters.reset({ search: '', year: '', program: '', yearOfStudy: '', status: '' });
+    this.filters.reset({
+      search: '',
+      year: '',
+      program: '',
+      yearOfStudy: '',
+      status: '',
+      face: '',
+    });
   }
 
   goTo(page: number): void {
@@ -290,7 +313,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
   // ---- Helpers -------------------------------------------------------------------------
 
   private query() {
-    const { search, year, program, yearOfStudy, status } = this.filters.getRawValue();
+    const { search, year, program, yearOfStudy, status, face } = this.filters.getRawValue();
 
     return {
       page: this.page,
@@ -299,6 +322,7 @@ export class StudentsComponent implements OnInit, OnDestroy {
       program,
       year_of_study: yearOfStudy,
       enrollment_status: status,
+      face,
     };
   }
 }

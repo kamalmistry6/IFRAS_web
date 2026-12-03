@@ -39,6 +39,11 @@
   white-space: nowrap;
 }
 
+// A name on one line, a detail (code, semester) under it.
+.subject {
+  display: block;
+}
+
 .remove {
   color: var(--color-danger-text);
 }

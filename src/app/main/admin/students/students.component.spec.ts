@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
-import { Program, StudentProfile } from 'src/app/api/models';
+import { Program, StudentListItem, StudentProfile } from 'src/app/api/models';
 import { DirectoryService, StudentsService } from 'src/app/api/services';
 import { AuthService } from 'src/app/auth/services';
 import { GlobalException } from 'src/app/core/exceptions';
@@ -9,7 +9,7 @@ import { ToastService } from 'src/app/core/services';
 import { AdminModule } from '../admin.module';
 import { StudentsComponent } from './students.component';
 
-const student = (overrides: Partial<StudentProfile> = {}): StudentProfile =>
+const student = (overrides: Partial<StudentListItem> = {}): StudentListItem =>
   ({
     id: 12,
     public_id: 's-12',
@@ -19,8 +19,10 @@ const student = (overrides: Partial<StudentProfile> = {}): StudentProfile =>
     full_name: 'Rahul Sharma',
     phone: '98470 11223',
     date_of_birth: '2006-03-12',
+    face_photos: 0,
+    current_enrollment: null,
     ...overrides,
-  }) as StudentProfile;
+  }) as StudentListItem;
 
 const programs = [
   { id: 7, name: 'BSc Computer Science', duration_years: 3 },
@@ -42,7 +44,7 @@ describe('StudentsComponent', () => {
   let navigate: ReturnType<typeof vi.fn>;
 
   function create(
-    rows: StudentProfile[] = [student()],
+    rows: StudentProfile[] | StudentListItem[] = [student()],
     count?: number,
     college: object | null = { id: 1 },
     canManage = true,
@@ -94,9 +96,77 @@ describe('StudentsComponent', () => {
       program: '',
       year_of_study: '',
       enrollment_status: '',
+      face: '',
     });
     expect(element.querySelector('tbody')?.textContent).toContain('Rahul Sharma');
     expect(element.querySelector('tbody')?.textContent).toContain('rahul');
+  });
+
+  describe('enrollment and face at a glance', () => {
+    const cells = (element: HTMLElement, row = 0) =>
+      [...element.querySelectorAll('tbody tr')[row].querySelectorAll('td')].map((td) =>
+        td.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+
+    it('shows the program and year of the current enrollment, and the face photos', () => {
+      const { element } = create([
+        student({
+          face_photos: 5,
+          current_enrollment: {
+            program_name: 'BSc Computer Science',
+            year_of_study: 2,
+            status: 'ACTIVE',
+          },
+        }),
+      ]);
+      const [, , enrollment, face] = cells(element);
+
+      expect(enrollment).toBe('BSc Computer Science Year 2');
+      expect(face).toBe('5 photos');
+      expect(element.querySelector('tbody .badge-success')).not.toBeNull();
+    });
+
+    it('says when a student is not enrolled this year and has no face', () => {
+      const { element } = create([student()]);
+      const [, , enrollment, face] = cells(element);
+
+      expect(enrollment).toBe('Not enrolled');
+      expect(face).toBe('Not enrolled');
+    });
+
+    it('names a status other than active, in its colour', () => {
+      const { element } = create([
+        student({
+          current_enrollment: { program_name: 'MSc', year_of_study: 1, status: 'WITHDRAWN' },
+        }),
+      ]);
+
+      expect(cells(element)[2]).toBe('MSc Year 1 Withdrawn');
+      expect(element.querySelector('tbody .badge-warning')).not.toBeNull();
+    });
+
+    it('says "1 photo" for one', () => {
+      const { element } = create([student({ face_photos: 1 })]);
+
+      expect(cells(element)[3]).toBe('1 photo');
+    });
+
+    it('filters by face, and clears it with the others', () => {
+      const { component } = create();
+      api['list'].mockClear();
+
+      component.filters.patchValue({ face: 'not_enrolled' });
+
+      expect(api['list']).toHaveBeenLastCalledWith(
+        expect.objectContaining({ face: 'not_enrolled', page: 1 }),
+      );
+      expect(component.hasFilters).toBe(true);
+
+      component.clearFilters();
+
+      expect(component.filters.getRawValue().face).toBe('');
+      expect(api['list']).toHaveBeenLastCalledWith(expect.objectContaining({ face: '' }));
+    });
   });
 
   it('opens the student when a row is clicked', () => {
@@ -121,6 +191,7 @@ describe('StudentsComponent', () => {
       program: '7',
       year_of_study: '2',
       enrollment_status: 'ACTIVE',
+      face: '',
     });
   });
 

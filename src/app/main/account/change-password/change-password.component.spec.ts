@@ -9,7 +9,12 @@ import { AccountModule } from '../account.module';
 import { ChangePasswordComponent } from './change-password.component';
 
 describe('ChangePasswordComponent', () => {
-  let auth: { user: object; userType: UserType; changePassword: ReturnType<typeof vi.fn> };
+  let auth: {
+    user: object;
+    userType: UserType;
+    changePassword: ReturnType<typeof vi.fn>;
+    skipPasswordChange: ReturnType<typeof vi.fn>;
+  };
   let toast: { success: ReturnType<typeof vi.fn> };
   let navigate: ReturnType<typeof vi.fn>;
 
@@ -18,6 +23,7 @@ describe('ChangePasswordComponent', () => {
       user: { must_change_password: mustChange },
       userType: UserType.STUDENT,
       changePassword: vi.fn().mockReturnValue(of(undefined)),
+      skipPasswordChange: vi.fn(),
     };
     toast = { success: vi.fn() };
     TestBed.configureTestingModule({
@@ -156,14 +162,37 @@ describe('ChangePasswordComponent', () => {
   });
 
   describe('at the first sign-in', () => {
-    it('explains why, and gives no way out of the page', () => {
+    it('explains why, and offers to skip it for now instead of Cancel', () => {
       const { component, element } = create(true);
+      const buttons = [...element.querySelectorAll('.actions button')].map((b) =>
+        b.textContent?.trim(),
+      );
 
       expect(component.forced).toBe(true);
       expect(element.querySelector('.alert-warning')?.textContent).toContain(
         'password you were given',
       );
+      expect(element.querySelector('.alert-warning')?.textContent).toContain('skip it for now');
+      expect(buttons).toEqual(['Skip for now', 'Change password']);
       expect(element.querySelector('.actions a')).toBeNull();
+    });
+
+    it('lets the user in with "Skip for now", without changing the password', () => {
+      const { element } = create(true);
+
+      [...element.querySelectorAll<HTMLButtonElement>('.actions button')]
+        .find((b) => b.textContent?.includes('Skip for now'))!
+        .click();
+
+      expect(auth.skipPasswordChange).toHaveBeenCalled();
+      expect(auth.changePassword).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith('/student/attendance');
+    });
+
+    it('offers no skip to a user who chose to change their password', () => {
+      const { element } = create(false);
+
+      expect(element.textContent).not.toContain('Skip for now');
     });
 
     it('goes to the home page after the password was changed', () => {

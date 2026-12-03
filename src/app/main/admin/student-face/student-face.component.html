@@ -16,34 +16,47 @@
       <p class="text-subtle">Loading...</p>
     }
 
-    @if (problem) {
+    @if (problem && !camera) {
       <div class="alert alert-danger" role="alert">
         <span>{{ problem }}</span>
       </div>
     }
 
     @if (status) {
-      <p class="text-subtle intro">
-        Add 3 to 5 clear photos, with different head angles. Only a face print is kept for each
-        photo, not the photo itself. A student who is not enrolled has to be marked by hand.
-      </p>
+      <div class="summary">
+        <!-- A ring that fills as photos are added: how far the enrolment is. -->
+        <div
+          class="ring"
+          [class.done]="status.enrolled"
+          [style.--filled]="status.count / status.max"
+          aria-hidden="true"
+        >
+          <span class="icon icon-user"></span>
+          <small>{{ status.count }}/{{ status.max }}</small>
+        </div>
+
+        <p class="lead">
+          @if (status.enrolled) {
+            Ready: the camera can mark {{ firstName }} present in lectures.
+          } @else {
+            Not set up yet: {{ firstName }} is marked by hand until 3 to 5 photos are added.
+          }
+        </p>
+      </div>
 
       @if (status.photos.length > 0) {
         <ul class="photos">
           @for (photo of status.photos; track photo.public_id; let index = $index) {
-            <li>
-              <span class="icon icon-user"></span>
-              <span class="what">
-                Photo {{ index + 1 }}
-                <small class="text-subtle">{{ photo.created_at | date: 'd MMM y, h:mm a' }}</small>
-              </span>
+            <li [title]="'Added ' + (photo.created_at | date: 'd MMM y, h:mm a')">
+              <span class="icon icon-check icon-sm"></span>
+              Photo {{ index + 1 }}
               <button
-                class="btn btn-secondary btn-sm"
+                class="chip-remove"
                 type="button"
                 (click)="remove(photo)"
                 [attr.aria-label]="'Remove photo ' + (index + 1)"
               >
-                Remove
+                <span class="icon icon-x icon-sm"></span>
               </button>
             </li>
           }
@@ -51,22 +64,14 @@
       }
 
       @if (full) {
-        <p class="text-subtle">
-          This student has the most photos allowed. Remove one to add another.
-        </p>
+        <p class="note">This student has the most photos allowed. Remove one to add another.</p>
       } @else {
         <div class="actions">
-          <button
-            class="btn"
-            type="button"
-            [class.btn-primary]="!camera"
-            [class.btn-secondary]="camera"
-            (click)="toggleCamera()"
-          >
-            {{ camera ? 'Close camera' : 'Add photo with the camera' }}
+          <button class="btn btn-primary btn-sm" type="button" (click)="toggleCamera()">
+            Add photo with the camera
           </button>
 
-          <label class="btn btn-secondary file">
+          <label class="btn btn-secondary btn-sm file">
             Upload a photo
             <input
               type="file"
@@ -75,27 +80,66 @@
             />
           </label>
         </div>
-
-        @if (camera) {
-          <div class="camera-panel">
-            <p class="hint">
-              <strong>Photo {{ status.count + 1 }}:</strong> {{ nextHint }}
-            </p>
-            <app-camera
-              buttonLabel="Take photo"
-              busyLabel="Saving..."
-              [busy]="busy"
-              (captured)="add($event)"
-            ></app-camera>
-          </div>
-        }
       }
 
       @if (status.enrolled) {
-        <button class="btn btn-secondary btn-sm remove-all" type="button" (click)="removeAll()">
+        <button class="btn btn-ghost btn-sm remove-all" type="button" (click)="removeAll()">
           Remove all face photos
         </button>
       }
     }
   </div>
 </section>
+
+<!-- The camera, in a popup of its own size instead of across the page. -->
+@if (camera && status) {
+  <div class="modal-backdrop" (click)="closeCamera()">
+    <div
+      class="modal camera-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="face-camera-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="modal-header">
+        <h3 id="face-camera-title">Add a face photo</h3>
+        <span class="badge badge-neutral">{{ status.count }} of {{ status.max }}</span>
+        <button class="btn btn-ghost btn-sm" type="button" (click)="closeCamera()">
+          Close camera
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="hint">
+          <strong>Photo {{ status.count + 1 }}:</strong> {{ nextHint }}
+        </p>
+
+        @if (problem) {
+          <div class="alert alert-danger" role="alert">
+            <span>{{ problem }}</span>
+          </div>
+        }
+
+        <app-camera [showButton]="false" [busy]="busy" (captured)="add($event)">
+          <div class="oval" aria-hidden="true"></div>
+          <button
+            class="shutter"
+            type="button"
+            aria-label="Take photo"
+            title="Take photo (Space)"
+            [class.busy]="busy"
+            [disabled]="busy"
+            (click)="shoot()"
+          >
+            <span></span>
+          </button>
+        </app-camera>
+
+        <p class="note">
+          Keep the face inside the oval and press the round button, or Space. The camera stays open
+          for the next photo.
+        </p>
+      </div>
+    </div>
+  </div>
+}

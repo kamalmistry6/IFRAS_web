@@ -23,6 +23,21 @@ export interface StudentProfile {
   updated_at: ApiDateTime;
 }
 
+/** A student's enrollment in the current academic year, as the student list shows it. */
+export interface CurrentEnrollment {
+  program_name: string;
+  year_of_study: number;
+  status: EnrollmentStatus;
+}
+
+/** A row of the student list: the profile, plus what the list shows at a glance. */
+export interface StudentListItem extends StudentProfile {
+  /** How many face photos are enrolled; 0 means the camera cannot recognise the student. */
+  face_photos: number;
+  /** The enrollment in the current academic year, or null when there is none. */
+  current_enrollment: CurrentEnrollment | null;
+}
+
 export interface StudentCreate {
   username: string;
   password: string;
@@ -161,6 +176,10 @@ export interface TeacherSubjectAssignment {
   teacher_name: string;
   subject_offering: number;
   subject_name: string;
+  subject_code: string;
+  /** The program and semester the subject belongs to. */
+  program_name: string;
+  semester_number: number;
   academic_year_name: string;
   created_at: ApiDateTime;
 }
